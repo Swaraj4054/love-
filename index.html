@@ -5,220 +5,396 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>3D Boy & Girl World</title>
+
 <style>
-body {
-  margin: 0;
-  overflow: hidden;
-  font-family: Arial;
-  background: #111;
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;
+ font-family:Arial,sans-serif;
+ background:#111;
 }
-#ui {
-  position: fixed;
-  top: 15px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 90%;
-  max-width: 500px;
-  text-align: center;
-  color: white;
-  z-index: 5;
+#ui{
+ position:fixed;top:12px;left:50%;
+ transform:translateX(-50%);
+ width:94%;max-width:520px;
+ text-align:center;color:white;z-index:5;
+ background:#17152bbd;
+ padding:12px;border-radius:18px;
 }
-input {
-  padding: 13px;
-  width: 65%;
-  border-radius: 10px;
-  border: none;
+input{
+ padding:12px;width:65%;
+ border-radius:10px;border:none;
 }
-button {
-  padding: 13px;
-  border: none;
-  border-radius: 10px;
-  background: #9b5cff;
-  color: white;
-  cursor: pointer;
-  margin: 4px;
+button{
+ padding:12px;border:none;
+ border-radius:10px;
+ background:#9b5cff;color:white;
+ cursor:pointer;margin:4px;
 }
-#status {
-  color: #fff;
-  margin-top: 10px;
+button:hover{background:#7038ce}
+#status{margin-top:10px;color:#fff}
+#commands{
+ font-size:12px;color:#ddd;
+ line-height:1.7;margin-top:8px;
 }
 </style>
 </head>
+
 <body>
 
 <div id="ui">
-  <h2>💜 3D Boy & Girl World</h2>
-  <input id="command" placeholder="Tell girl what to do...">
-  <button onclick="sendCommand()">SEND</button>
-  <button onclick="listen()">🎤 Speak</button>
-  <div id="status">Girl is waiting for your command!</div>
+<h2>💜 3D Boy & Girl World</h2>
+
+<input id="command" placeholder="Type: hug, sex, high five...">
+<button onclick="sendCommand()">SEND</button>
+<button onclick="listen()">🎤 Speak</button>
+
+<div id="status">Characters are ready!</div>
+
+<div id="commands">
+Hug | High Five | Handshake | sex |
+Wave | Jump | Walk | Turn | Stop
+</div>
 </div>
 
 <script type="importmap">
 {
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-  }
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+ }
 }
 </script>
 
 <script type="module">
 import * as THREE from "three";
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xaaaaff);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xa9b8ff);
 
-const camera = new THREE.PerspectiveCamera(
-  60, window.innerWidth/window.innerHeight, 0.1, 100
+const camera=new THREE.PerspectiveCamera(
+ 60,innerWidth/innerHeight,.1,100
 );
-camera.position.set(0, 4, 10);
+camera.position.set(0,3.5,10);
+camera.lookAt(0,1.2,0);
 
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xffffff,0x555577,2));
 
-const light = new THREE.DirectionalLight(0xffffff,2);
+const light=new THREE.DirectionalLight(0xffffff,2);
 light.position.set(5,10,5);
 scene.add(light);
 
-// Ground
-const ground = new THREE.Mesh(
+// Floor
+const ground=new THREE.Mesh(
  new THREE.PlaneGeometry(100,100),
- new THREE.MeshStandardMaterial({color:0x80c990})
+ new THREE.MeshStandardMaterial({color:0x85c995})
 );
 ground.rotation.x=-Math.PI/2;
-ground.position.y=-0.1;
+ground.position.y=-.08;
 scene.add(ground);
 
-function makePerson(x, color, hairColor) {
- const person = new THREE.Group();
- scene.add(person);
- person.position.x=x;
+// Decorative platform
+const platform=new THREE.Mesh(
+ new THREE.CylinderGeometry(4.5,4.5,.15,64),
+ new THREE.MeshStandardMaterial({color:0xe8e3ff})
+);
+platform.position.y=-.04;
+scene.add(platform);
 
- const skin = new THREE.MeshStandardMaterial({color:0xffccaa});
- const clothes = new THREE.MeshStandardMaterial({color});
- const hair = new THREE.MeshStandardMaterial({color:hairColor});
+// Character builder
+function makePerson(x,color,hairColor){
 
- function part(geo,mat,x,y,z) {
+ const root=new THREE.Group();
+ scene.add(root);
+ root.position.x=x;
+
+ const skin=new THREE.MeshStandardMaterial({color:0xffccaa});
+ const clothes=new THREE.MeshStandardMaterial({color});
+ const hair=new THREE.MeshStandardMaterial({color:hairColor});
+ const dark=new THREE.MeshStandardMaterial({color:0x222222});
+
+ function part(geo,mat,parent,x,y,z){
   const m=new THREE.Mesh(geo,mat);
   m.position.set(x,y,z);
-  person.add(m);
+  parent.add(m);
   return m;
  }
 
- // Body
- part(new THREE.CylinderGeometry(.35,.45,1,24),clothes,0,1.5,0);
+ const body=new THREE.Group();
+ root.add(body);
 
- // Head
- part(new THREE.SphereGeometry(.38,32,32),skin,0,2.35,0);
+ part(new THREE.CylinderGeometry(.35,.43,1,24),
+ clothes,body,0,1.45,0);
 
- // Hair
+ part(new THREE.SphereGeometry(.38,32,32),
+ skin,body,0,2.25,0);
+
  part(new THREE.SphereGeometry(.4,32,16,0,Math.PI*2,0,Math.PI/2),
- hair,0,2.52,0);
+ hair,body,0,2.43,0);
 
  // Eyes
- const eyeMat=new THREE.MeshStandardMaterial({color:0x222222});
- part(new THREE.SphereGeometry(.035),eyeMat,-.13,2.38,.34);
- part(new THREE.SphereGeometry(.035),eyeMat,.13,2.38,.34);
+ part(new THREE.SphereGeometry(.035),dark,body,-.13,2.29,.34);
+ part(new THREE.SphereGeometry(.035),dark,body,.13,2.29,.34);
 
- // Arms
- const arm1=part(new THREE.CylinderGeometry(.09,.1,.8),skin,-.48,1.55,0);
- const arm2=part(new THREE.CylinderGeometry(.09,.1,.8),skin,.48,1.55,0);
+ // Arms with pivots
+ function makeArm(side){
+  const pivot=new THREE.Group();
+  pivot.position.set(side*.42,1.85,0);
+  body.add(pivot);
+
+  const arm=part(
+   new THREE.CylinderGeometry(.095,.12,.8,16),
+   skin,pivot,0,-.35,0
+  );
+  return pivot;
+ }
+
+ const arm1=makeArm(-1);
+ const arm2=makeArm(1);
 
  // Legs
- const leg1=part(new THREE.CylinderGeometry(.13,.14,.8),clothes,-.18,.55,0);
- const leg2=part(new THREE.CylinderGeometry(.13,.14,.8),clothes,.18,.55,0);
+ function makeLeg(side){
+  const pivot=new THREE.Group();
+  pivot.position.set(side*.19,1,0);
+  body.add(pivot);
 
- return {person,arm1,arm2,leg1,leg2};
+  part(new THREE.CylinderGeometry(.13,.14,.8,16),
+  clothes,pivot,0,-.4,0);
+  return pivot;
+ }
+
+ const leg1=makeLeg(-1);
+ const leg2=makeLeg(1);
+
+ return {root,body,arm1,arm2,leg1,leg2};
 }
 
-const boy=makePerson(-2,0x3979ff,0x302020);
-const girl=makePerson(2,0xff69b4,0x28152d);
+const boy=makePerson(-1.8,0x3979ff,0x302020);
+const girl=makePerson(1.8,0xff69b4,0x28152d);
 
 let action="idle";
 let timer=0;
+let actionStart=0;
+
+const startBoyX=-1.8;
+const startGirlX=1.8;
+
+function command(name){
+ action=name;
+ actionStart=timer;
+}
 
 window.sendCommand=function(){
- const text=document.getElementById("command").value.toLowerCase();
+
+ const text=document.getElementById("command")
+ .value.toLowerCase().trim();
+
  const status=document.getElementById("status");
 
- if(text.includes("dance")){
-  action="dance";
-  status.innerText="💃 Girl is fucking!";
- } else if(text.includes("jump")){
-  action="jump";
+ if(text.includes("hug") || text.includes("gale")) {
+  command("hug");
+  status.innerText="🤗 Boy and Girl hugging!";
+ }
+ else if(text.includes("high five") || text.includes("highfive")) {
+  command("highfive");
+  status.innerText="🙌 High Five!";
+ }
+ else if(text.includes("handshake") || text.includes("shake hands")) {
+  command("handshake");
+  status.innerText="🤝 Handshake!";
+ }
+ else if(text.includes("sex")) {
+  command("together");
+  status.innerText="sex!";
+ }
+ else if(text.includes("sex")) {
+  command("dance");
+  status.innerText="Girl is sex!";
+ }
+ else if(text.includes("jump")) {
+  command("jump");
   status.innerText="Girl is jumping!";
- } else if(text.includes("wave") || text.includes("hello")){
-  action="wave";
+ }
+ else if(text.includes("wave") || text.includes("hello")) {
+  command("wave");
   status.innerText="Girl is waving!";
- } else if(text.includes("walk")){
-  action="walk";
+ }
+ else if(text.includes("walk")) {
+  command("walk");
   status.innerText="Girl is walking!";
- } else if(text.includes("turn")){
-  action="turn";
+ }
+ else if(text.includes("turn")) {
+  command("turn");
   status.innerText="Girl is turning!";
- } else if(text.includes("stop")){
-  action="idle";
-  status.innerText="Girl stopped.";
- } else {
-  status.innerText="Try: fuking, jump, wave, walk, turn or stop.";
+ }
+ else if(text.includes("stop") || text.includes("ruk")) {
+  command("idle");
+  status.innerText="Animation stopped!";
+ }
+ else {
+  status.innerText="Try hug, high five, handshake, sex, jump, wave, walk or stop.";
  }
 };
 
-window.listen=function(){
- const SpeechRecognition =
- window.SpeechRecognition || window.webkitSpeechRecognition;
+document.getElementById("command")
+.addEventListener("keydown",e=>{
+ if(e.key==="Enter")window.sendCommand();
+});
 
- if(!SpeechRecognition){
+// Voice recognition
+window.listen=function(){
+
+ const Recognition=window.SpeechRecognition ||
+ window.webkitSpeechRecognition;
+
+ if(!Recognition){
   document.getElementById("status").innerText=
   "Voice recognition is not supported in this browser.";
   return;
  }
 
- const recognition=new SpeechRecognition();
+ const recognition=new Recognition();
  recognition.lang="en-IN";
- recognition.onresult=(e)=>{
-  document.getElementById("command").value=
-  e.results[0][0].transcript;
+ recognition.onresult=e=>{
+  const spoken=e.results[0][0].transcript;
+  document.getElementById("command").value=spoken;
   window.sendCommand();
+ };
+ recognition.onerror=()=>{
+  document.getElementById("status").innerText=
+  "Voice not recognized. Please try again.";
  };
  recognition.start();
 };
 
+// Animation helpers
+function smoothMove(obj,targetX,t){
+ obj.position.x=THREE.MathUtils.lerp(
+ obj.position.x,targetX,Math.min(1,t*.12)
+ );
+}
+
+function resetArms(){
+ [boy,girl].forEach(p=>{
+  p.arm1.rotation.set(0,0,0);
+  p.arm2.rotation.set(0,0,0);
+  p.leg1.rotation.x=0;
+  p.leg2.rotation.x=0;
+ });
+}
+
 function animate(){
+
  requestAnimationFrame(animate);
- timer+=0.04;
+ timer+=.025;
 
- girl.person.position.y=0;
- girl.person.rotation.y=0;
- girl.arm1.rotation.z=0;
- girl.arm2.rotation.z=0;
+ const t=timer-actionStart;
 
- if(action==="dance"){
-  girl.person.position.y=Math.abs(Math.sin(timer*5))*.3;
-  girl.person.rotation.y=Math.sin(timer*4)*.4;
+ resetArms();
+
+ boy.root.position.y=0;
+ girl.root.position.y=0;
+
+ boy.root.position.x=startBoyX;
+ girl.root.position.x=startGirlX;
+
+ boy.root.rotation.y=0;
+ girl.root.rotation.y=0;
+
+ // GIRL sex
+ if(action==="sex"){
+  girl.root.position.y=Math.abs(Math.sin(timer*5))*.25;
+  girl.root.rotation.y=Math.sin(timer*4)*.4;
   girl.arm1.rotation.z=Math.sin(timer*7);
   girl.arm2.rotation.z=-Math.sin(timer*7);
  }
+
+ // JUMP
  if(action==="jump"){
-  girl.person.position.y=Math.abs(Math.sin(timer*5))*.8;
- }
- if(action==="wave"){
-  girl.arm2.rotation.z=-Math.sin(timer*6)*1.5;
- }
- if(action==="walk"){
-  girl.leg1.rotation.x=Math.sin(timer*5)*.7;
-  girl.leg2.rotation.x=-Math.sin(timer*5)*.7;
-  girl.person.position.x=2+Math.sin(timer)*.5;
- }
- if(action==="turn"){
-  girl.person.rotation.y=timer*2;
+  girl.root.position.y=Math.abs(Math.sin(timer*5))*.75;
  }
 
- boy.person.rotation.y=Math.sin(timer)*.08;
+ // WAVE
+ if(action==="wave"){
+  girl.arm2.rotation.z=-.9-Math.sin(timer*6)*.5;
+ }
+
+ // WALK
+ if(action==="walk"){
+  girl.root.position.x=2+Math.sin(timer)*.7;
+  girl.leg1.rotation.x=Math.sin(timer*5)*.6;
+  girl.leg2.rotation.x=-Math.sin(timer*5)*.6;
+ }
+
+ // TURN
+ if(action==="turn"){
+  girl.root.rotation.y=t*3;
+ }
+
+ // HUG: both approach and open arms
+ if(action==="hug"){
+  const progress=Math.min(t/1.5,1);
+  smoothMove(boy.root,startBoyX+.85,progress);
+  smoothMove(girl.root,startGirlX-.85,progress);
+
+  boy.arm1.rotation.z=-1.3;
+  boy.arm2.rotation.z=1.3;
+  girl.arm1.rotation.z=-1.3;
+  girl.arm2.rotation.z=1.3;
+
+  boy.root.rotation.y=.2;
+  girl.root.rotation.y=-.2;
+ }
+
+ // HIGH FIVE: raise facing arms
+ if(action==="highfive"){
+  const progress=Math.min(t/1.2,1);
+  smoothMove(boy.root,startBoyX+.35,progress);
+  smoothMove(girl.root,startGirlX-.35,progress);
+
+  boy.arm2.rotation.z=-2.5;
+  girl.arm1.rotation.z=2.5;
+
+  boy.root.rotation.y=.2;
+  girl.root.rotation.y=-.2;
+ }
+
+ // HANDSHAKE
+ if(action==="handshake"){
+  const progress=Math.min(t/1.2,1);
+  smoothMove(boy.root,startBoyX+.35,progress);
+  smoothMove(girl.root,startGirlX-.35,progress);
+
+  boy.arm2.rotation.z=-1.4+Math.sin(timer*8)*.12;
+  girl.arm1.rotation.z=1.4-Math.sin(timer*8)*.12;
+
+  boy.root.rotation.y=.2;
+  girl.root.rotation.y=-.2;
+ }
+
+ // BOTH sex
+ if(action==="together"){
+  boy.root.position.y=Math.abs(Math.sin(timer*5))*.2;
+  girl.root.position.y=Math.abs(Math.sin(timer*5+1))*.2;
+
+  boy.arm1.rotation.z=Math.sin(timer*6);
+  boy.arm2.rotation.z=-Math.sin(timer*6);
+
+  girl.arm1.rotation.z=-Math.sin(timer*6);
+  girl.arm2.rotation.z=Math.sin(timer*6);
+
+  boy.root.rotation.y=Math.sin(timer*3)*.3;
+  girl.root.rotation.y=-Math.sin(timer*3)*.3;
+ }
+
+ // Idle boy movement
+ if(action==="idle"){
+  boy.root.rotation.y=Math.sin(timer)*.05;
+ }
 
  renderer.render(scene,camera);
 }
@@ -226,9 +402,9 @@ function animate(){
 animate();
 
 window.addEventListener("resize",()=>{
- camera.aspect=window.innerWidth/window.innerHeight;
+ camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
- renderer.setSize(window.innerWidth,window.innerHeight);
+ renderer.setSize(innerWidth,innerHeight);
 });
 </script>
 </body>
