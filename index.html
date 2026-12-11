@@ -3,312 +3,545 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Two Hearts - AI Love Story</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two Hearts 3D</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;font-family:Arial,sans-serif;
- background:linear-gradient(135deg,#160e2b,#401c46,#17152e);
- color:white;min-height:100vh;
-}
-button{
- border:0;border-radius:13px;padding:13px 18px;
- cursor:pointer;font-weight:bold;
- background:#ff6da9;color:white;
-}
-button:hover{filter:brightness(1.12)}
-.screen{max-width:850px;margin:auto;padding:22px}
-.panel{
- background:#ffffff12;border:1px solid #ffffff25;
- border-radius:22px;padding:22px;margin:14px 0;
- backdrop-filter:blur(12px);
-}
-h1{font-size:36px;color:#ff9ac4}
-h2{color:#ffc1dc}
-.small{color:#d6c5e6;font-size:13px}
-.center{text-align:center}
-.hidden{display:none}
-.characters{
- display:grid;grid-template-columns:1fr 1fr;gap:12px;
-}
-.person{
- background:#ffffff12;padding:20px;border-radius:18px;
- text-align:center;
-}
-.avatar{font-size:65px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#ffffff12;padding:12px;border-radius:12px;text-align:center}
-.stat strong{display:block;color:#ff9ac4;font-size:23px}
-#dialogue{min-height:105px;line-height:1.7;font-size:17px}
-.choices{display:grid;gap:10px}
-.choices button{width:100%;text-align:left;background:#673a73}
-.choices button:hover{background:#a64e84}
-input{
- width:100%;padding:13px;border-radius:10px;border:0;
- margin:8px 0;background:#ffffffdd;
-}
-@media(max-width:520px){
- h1{font-size:29px}.screen{padding:12px}
- .characters{grid-template-columns:1fr 1fr}
-}
+body{margin:0;overflow:hidden;font-family:Arial;background:#101525;color:white}
+#scene{position:fixed;inset:0}
+#hud{position:fixed;top:15px;left:15px;right:15px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.panel{background:#101525cc;border:1px solid #ffffff30;border-radius:14px;padding:12px;backdrop-filter:blur(8px)}
+#status{font-size:13px;margin-top:5px;max-width:300px}
+#controls{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:95%}
+button{border:1px solid #ffffff40;border-radius:12px;padding:12px;background:#293b60;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#526b9b}
+#help{position:fixed;bottom:90px;left:15px;background:#101525bb;padding:10px;border-radius:10px;font-size:12px}
 </style>
 </head>
 <body>
-<div class="screen">
 
-<section id="start" class="panel center">
- <div style="font-size:65px">💗</div>
- <h1>Two Hearts</h1>
- <h2>AI Love Story</h2>
- <p>Two lives. Two hearts. One beautiful story.</p>
- <p class="small">A fictional, non-explicit romance adventure featuring two adult characters.</p>
- <input id="playerName" placeholder="Enter your character's name">
- <button onclick="startGame()">START NEW STORY ♥</button>
- <button onclick="loadGame()" style="background:#75518b">CONTINUE SAVED GAME</button>
-</section>
+<div id="scene"></div>
 
-<section id="game" class="hidden">
- <div class="panel center">
-  <h1>💗 Two Hearts</h1>
-  <div class="small" id="chapter">Chapter 1</div>
- </div>
-
- <div class="characters">
-  <div class="person">
-   <div class="avatar">👩🏻</div>
-   <h3 id="heroName">Alex</h3>
-   <p class="small">Your character</p>
-  </div>
-  <div class="person">
-   <div class="avatar">👩🏽</div>
-   <h3>Maya</h3>
-   <p class="small">AI story character</p>
-  </div>
- </div>
-
+<div id="hud">
  <div class="panel">
-  <div class="stats">
-   <div class="stat">Friendship<strong id="friendship">0</strong></div>
-   <div class="stat">Trust<strong id="trust">0</strong></div>
-   <div class="stat">Romance<strong id="romance">0</strong></div>
-  </div>
+  <b>💗 TWO HEARTS 3D</b>
+  <div id="status">Maya and Aisha are waiting in the garden.</div>
  </div>
-
  <div class="panel">
-  <h2 id="sceneTitle">A New Beginning</h2>
-  <div id="dialogue"></div>
-  <div class="choices" id="choices"></div>
+  Trust: <b id="trust">50</b><br>
+  Happiness: <b id="happy">50</b>
  </div>
-
- <div class="panel center">
-  <button onclick="saveGame()">SAVE GAME</button>
-  <button onclick="restart()" style="background:#75518b">RESTART</button>
- </div>
-</section>
-
-<section id="ending" class="panel center hidden">
- <div style="font-size:65px" id="endingIcon">💗</div>
- <h1 id="endingTitle">Your Ending</h1>
- <p id="endingText"></p>
- <button onclick="restart()">PLAY AGAIN</button>
-</section>
 </div>
 
+<div id="help">WASD / Arrow Keys: Move<br>Drag: Rotate camera · Scroll: Zoom</div>
+
+<div id="controls">
+ <button onclick="follow()">♡ Follow</button>
+ <button onclick="talk()">💬 Talk</button>
+ <button onclick="hug()">♡ Hug</button>
+ <button onclick="kiss()">♥ Sweet Kiss</button>
+ <button onclick="dance()">♫ Dance</button>
+ <button onclick="resetGame()">↻ Reset</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
 <script>
-let state={
- name:"Alex",
- friendship:0,
- trust:0,
- romance:0,
- chapter:0,
- step:0
-};
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9dc8e8);
+scene.fog=new THREE.Fog(0x9dc8e8,25,70);
 
-const story=[
-{
- title:"Chapter 1: First Meeting",
- text:"Maya is sitting alone in a beautiful city cafe. She notices you and smiles. Maya: Hey! I don't think we've met before. What's your name?",
- options:[
-  ["Introduce yourself warmly",{friendship:10,trust:5},"Nice to meet you! I'm glad we met."],
-  ["Make a friendly joke",{friendship:15,trust:2},"I think this cafe just became more interesting!"],
-  ["Ask about her interests",{friendship:8,trust:10},"What do you enjoy doing in your free time?"]
- ]
-},
-{
- title:"Chapter 2: Getting to Know Each Other",
- text:"Maya: I love music, photography and exploring new places. What about you?",
- options:[
-  ["Talk about shared interests",{friendship:15,trust:8},"We have some things in common!"],
-  ["Listen carefully",{friendship:10,trust:15},"Tell me more. I'd love to hear."],
-  ["Suggest exploring the city",{friendship:12,romance:5},"Maybe we could explore the city sometime."]
- ]
-},
-{
- title:"Chapter 3: A Beautiful Friendship",
- text:"Maya sends you a message: I really enjoyed our conversation yesterday. You're becoming a good friend.",
- options:[
-  ["Say you value the friendship",{friendship:15,trust:15},"I value our friendship too."],
-  ["Invite her for coffee",{friendship:10,romance:12},"Would you like to get coffee together?"],
-  ["Send her a thoughtful gift",{friendship:12,trust:10,romance:8},"I saw this and thought you'd like it."]
- ]
-},
-{
- title:"Chapter 4: A Special Evening",
- text:"Maya and you are watching the sunset. Maya: These moments are really special. I feel comfortable around you.",
- options:[
-  ["Share your feelings honestly",{trust:15,romance:20},"I feel something special too."],
-  ["Give her a sincere compliment",{friendship:10,romance:15},"Your company makes every day brighter."],
-  ["Respectfully keep it friendly",{friendship:15,trust:15},"I'm happy we're getting closer."]
- ]
-},
-{
- title:"Chapter 5: The Big Question",
- text:"Maya: I've been thinking about us. Would you like to explore something more than friendship, if we both feel ready?",
- options:[
-  ["Say yes",{romance:25,trust:15},"Yes. I'd like to see where this goes."],
-  ["Ask to take things slowly",{trust:20,friendship:10},"Let's take our time and understand each other."],
-  ["Choose friendship",{friendship:20,trust:15},"You're important to me, but I prefer friendship."]
- ]
-},
-{
- title:"Chapter 6: A Romantic Date",
- text:"Maya has planned a lovely evening with music, flowers and a beautiful dinner. Maya: I'm really happy we spent today together.",
- options:[
-  ["Share a sweet romantic moment",{romance:20,trust:10},"This evening means a lot to me."],
-  ["Ask before holding hands",{romance:15,trust:20},"Would it be okay if I held your hand?"],
-  ["Talk about future dreams",{trust:20,romance:10},"What kind of future would make you happy?"]
- ]
-},
-{
- title:"Chapter 7: A Special Moment",
- text:"The evening is quiet. Maya smiles and says: I feel close to you. Would you like a hug? Any romantic gesture should feel comfortable for both of us.",
- options:[
-  ["Share a hug",{trust:15,romance:15},"Of course, if you're comfortable."],
-  ["Share a sweet kiss",{romance:20,trust:15},"Only if we both want to."],
-  ["Enjoy the evening together",{friendship:10,trust:15},"Let's just enjoy this moment."]
- ]
-}
-];
+const camera=new THREE.PerspectiveCamera(
+55,innerWidth/innerHeight,0.1,150
+);
 
-function show(id){
- document.getElementById("start").classList.add("hidden");
- document.getElementById("game").classList.add("hidden");
- document.getElementById("ending").classList.add("hidden");
- document.getElementById(id).classList.remove("hidden");
+camera.position.set(0,6,12);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+document.getElementById("scene").appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x60734f,2));
+
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-7,12,8);
+sun.castShadow=true;
+scene.add(sun);
+
+function material(color){
+ return new THREE.MeshStandardMaterial({color,roughness:.8});
 }
 
-function startGame(){
- state={
-  name:document.getElementById("playerName").value.trim()||"Alex",
-  friendship:0,trust:0,romance:0,chapter:0,step:0
- };
- document.getElementById("heroName").innerText=state.name;
- show("game");
- render();
+// Ground
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(100,100),
+ material(0x75a96d)
+);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Garden pathway
+const path=new THREE.Mesh(
+ new THREE.PlaneGeometry(4,60),
+ material(0xc9b99b)
+);
+path.rotation.x=-Math.PI/2;
+path.position.z=-5;
+path.position.y=.01;
+scene.add(path);
+
+// Trees
+function createTree(x,z){
+ const tree=new THREE.Group();
+
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.16,.22,1.5,8),
+  material(0x765039)
+ );
+ trunk.position.y=.75;
+ trunk.castShadow=true;
+ tree.add(trunk);
+
+ const leaves=new THREE.Mesh(
+  new THREE.IcosahedronGeometry(.9,1),
+  material(0x347b49)
+ );
+ leaves.position.y=2;
+ leaves.castShadow=true;
+ tree.add(leaves);
+
+ tree.position.set(x,0,z);
+ scene.add(tree);
 }
 
-function render(){
- if(state.chapter>=story.length){
-  finish();
-  return;
+for(let i=0;i<14;i++){
+ let z=-20+i*3;
+ createTree(-6,z);
+ createTree(6,z);
+}
+
+// Flowers
+for(let i=0;i<35;i++){
+ const flower=new THREE.Mesh(
+  new THREE.SphereGeometry(.09,8,8),
+  material([0xffc1d6,0xffe58f,0xffffff,0xbcc8ff][i%4])
+ );
+ flower.position.set(
+  (Math.random()-.5)*13,
+  .13,
+  (Math.random()-.5)*38
+ );
+ scene.add(flower);
+}
+
+// Bench
+const bench=new THREE.Group();
+const wood=material(0x8b593c);
+
+const seat=new THREE.Mesh(
+ new THREE.BoxGeometry(2,.16,.55),wood
+);
+seat.position.y=.7;
+bench.add(seat);
+
+const back=new THREE.Mesh(
+ new THREE.BoxGeometry(2,.65,.13),wood
+);
+back.position.set(0,1,-.22);
+bench.add(back);
+
+for(const x of [-.8,.8]){
+ const leg=new THREE.Mesh(
+  new THREE.BoxGeometry(.13,.7,.13),
+  material(0x42434a)
+ );
+ leg.position.set(x,.35,0);
+ bench.add(leg);
+}
+
+bench.position.set(-3.5,0,-2);
+scene.add(bench);
+
+// Character creator
+function createCharacter(name,skin,hair,outfit){
+
+ const group=new THREE.Group();
+ const body=new THREE.Group();
+ group.add(body);
+
+ const skinMat=material(skin);
+ const hairMat=material(hair);
+ const clothMat=material(outfit);
+
+ // Body
+ const torso=new THREE.Mesh(
+  new THREE.CapsuleGeometry(.43,.75,5,10),
+  clothMat
+ );
+ torso.position.y=1.35;
+ torso.castShadow=true;
+ body.add(torso);
+
+ // Neck
+ const neck=new THREE.Mesh(
+  new THREE.CylinderGeometry(.13,.15,.22,10),
+  skinMat
+ );
+ neck.position.y=1.9;
+ body.add(neck);
+
+ // Head
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(.38,18,14),
+  skinMat
+ );
+ head.position.y=2.25;
+ head.scale.set(.9,1.08,.9);
+ head.castShadow=true;
+ body.add(head);
+
+ // Hair
+ const hairCap=new THREE.Mesh(
+  new THREE.SphereGeometry(.405,16,12,0,Math.PI*2,0,Math.PI*.62),
+  hairMat
+ );
+ hairCap.position.y=2.34;
+ body.add(hairCap);
+
+ const hairBack=new THREE.Mesh(
+  new THREE.SphereGeometry(.39,14,12),
+  hairMat
+ );
+ hairBack.position.set(0,2.02,-.22);
+ hairBack.scale.set(1.02,1.2,.65);
+ body.add(hairBack);
+
+ // Eyes
+ const eyeMat=material(0x25202a);
+
+ for(const x of [-.13,.13]){
+  const eye=new THREE.Mesh(
+   new THREE.SphereGeometry(.035,8,8),
+   eyeMat
+  );
+  eye.position.set(x,2.28,.33);
+  body.add(eye);
  }
 
- let s=story[state.chapter];
- document.getElementById("chapter").innerText=
- "Chapter "+(state.chapter+1)+" of "+story.length;
- document.getElementById("sceneTitle").innerText=s.title;
- document.getElementById("dialogue").innerText=
- s.text.replaceAll("you",state.name);
+ // Arms
+ for(const x of [-.55,.55]){
+  const arm=new THREE.Mesh(
+   new THREE.CapsuleGeometry(.12,.55,4,8),
+   clothMat
+  );
+  arm.position.set(x,1.42,0);
+  arm.rotation.z=x<0?-.18:.18;
+  body.add(arm);
+ }
 
- document.getElementById("friendship").innerText=state.friendship;
- document.getElementById("trust").innerText=state.trust;
- document.getElementById("romance").innerText=state.romance;
+ // Legs
+ for(const x of [-.2,.2]){
+  const leg=new THREE.Mesh(
+   new THREE.CapsuleGeometry(.15,.58,4,8),
+   material(0x303c59)
+  );
+  leg.position.set(x,.48,0);
+  body.add(leg);
+ }
 
- let choices=document.getElementById("choices");
- choices.innerHTML="";
+ const label=document.createElement("div");
+ label.textContent=name;
+ label.style.cssText=
+  "position:fixed;color:white;font-weight:bold;text-shadow:0 2px 5px black;pointer-events:none";
+ document.body.appendChild(label);
 
- s.options.forEach((option,index)=>{
-  let btn=document.createElement("button");
-  btn.innerText=(index+1)+". "+option[0];
-  btn.onclick=()=>choose(index);
-  choices.appendChild(btn);
+ return {group,body,label};
+}
+
+// Two adult fictional characters
+const maya=createCharacter(
+ "Maya",0xf1c6a8,0x3a2420,0x9a6ad6
+);
+
+const aisha=createCharacter(
+ "Aisha",0xc98e6b,0x171820,0x3d8e9b
+);
+
+maya.group.position.set(-1.25,0,1);
+aisha.group.position.set(1.25,0,-.2);
+
+scene.add(maya.group);
+scene.add(aisha.group);
+
+let trust=50;
+let happiness=50;
+let following=false;
+let dancing=false;
+let action="idle";
+let actionEnd=0;
+
+const status=document.getElementById("status");
+
+function message(text){
+ status.textContent=text;
+}
+
+function updateStats(){
+ document.getElementById("trust").textContent=trust;
+ document.getElementById("happy").textContent=happiness;
+}
+
+function faceEachOther(){
+ maya.group.rotation.y=Math.atan2(
+  aisha.group.position.x-maya.group.position.x,
+  aisha.group.position.z-maya.group.position.z
+ );
+
+ aisha.group.rotation.y=Math.atan2(
+  maya.group.position.x-aisha.group.position.x,
+  maya.group.position.z-aisha.group.position.z
+ );
+}
+
+function follow(){
+ following=!following;
+ message(following?
+  "Aisha is walking beside Maya. 💗":
+  "Aisha stopped following."
+ );
+}
+
+function talk(){
+ trust=Math.min(100,trust+4);
+ happiness=Math.min(100,happiness+3);
+ updateStats();
+ message('Aisha: "I love spending peaceful time with you."');
+}
+
+function hug(){
+ faceEachOther();
+ action="hug";
+ actionEnd=performance.now()+2200;
+
+ trust=Math.min(100,trust+7);
+ happiness=Math.min(100,happiness+8);
+
+ updateStats();
+ message("Maya and Aisha share a warm hug. 💗");
+}
+
+function kiss(){
+ faceEachOther();
+ action="kiss";
+ actionEnd=performance.now()+1800;
+
+ trust=Math.min(100,trust+5);
+ happiness=Math.min(100,happiness+10);
+
+ updateStats();
+ message("A gentle, mutual kiss. Both are comfortable and happy. ♥");
+}
+
+function dance(){
+ dancing=!dancing;
+ message(dancing?
+  "Maya and Aisha are dancing together. ♫":
+  "The dance has ended."
+ );
+}
+
+function resetGame(){
+ maya.group.position.set(-1.25,0,1);
+ aisha.group.position.set(1.25,0,-.2);
+
+ following=false;
+ dancing=false;
+ action="idle";
+
+ trust=50;
+ happiness=50;
+
+ updateStats();
+ message("Welcome back to the garden.");
+}
+
+// Keyboard controls
+const keys={};
+
+addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+});
+
+addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+
+// Camera drag and zoom
+let dragging=false;
+let lastX=0,lastY=0;
+let yaw=0,pitch=.25,zoom=12;
+
+renderer.domElement.addEventListener("pointerdown",e=>{
+ dragging=true;
+ lastX=e.clientX;
+ lastY=e.clientY;
+ renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener("pointerup",()=>{
+ dragging=false;
+});
+
+renderer.domElement.addEventListener("pointermove",e=>{
+ if(!dragging)return;
+
+ yaw-=(e.clientX-lastX)*.005;
+ pitch=Math.max(-.1,Math.min(.8,
+  pitch+(e.clientY-lastY)*.003
+ ));
+
+ lastX=e.clientX;
+ lastY=e.clientY;
+});
+
+renderer.domElement.addEventListener("wheel",e=>{
+ zoom=Math.max(6,Math.min(20,zoom+e.deltaY*.01));
+});
+
+// Game loop
+const clock=new THREE.Clock();
+let time=0;
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ const dt=Math.min(clock.getDelta(),.04);
+ time+=dt;
+
+ let dx=0,dz=0;
+
+ if(keys.w||keys.arrowup)dz-=1;
+ if(keys.s||keys.arrowdown)dz+=1;
+ if(keys.a||keys.arrowleft)dx-=1;
+ if(keys.d||keys.arrowright)dx+=1;
+
+ if(dx||dz){
+  const len=Math.hypot(dx,dz);
+  dx/=len;
+  dz/=len;
+
+  maya.group.position.x+=dx*dt*3;
+  maya.group.position.z+=dz*dt*3;
+
+  maya.group.position.x=Math.max(-5,Math.min(5,maya.group.position.x));
+  maya.group.position.z=Math.max(-24,Math.min(18,maya.group.position.z));
+
+  maya.group.rotation.y=Math.atan2(dx,dz);
+ }
+
+ // Follow movement
+ if(following){
+  const target=new THREE.Vector3(
+   maya.group.position.x+1.25,
+   0,
+   maya.group.position.z+.8
+  );
+
+  aisha.group.position.lerp(target,Math.min(1,dt*2.5));
+  aisha.group.rotation.y=maya.group.rotation.y;
+ }
+
+ // Dance animation
+ if(dancing){
+  maya.body.rotation.y=Math.sin(time*5)*.22;
+  aisha.body.rotation.y=Math.sin(time*5+1)*.22;
+
+  maya.group.position.y=Math.abs(Math.sin(time*5))*.08;
+  aisha.group.position.y=Math.abs(Math.sin(time*5+1))*.08;
+ }else{
+  maya.body.rotation.y=0;
+  aisha.body.rotation.y=0;
+  maya.group.position.y=0;
+  aisha.group.position.y=0;
+ }
+
+ // Hug and kiss interaction
+ if(performance.now()<actionEnd &&
+   (action==="hug"||action==="kiss")){
+
+  faceEachOther();
+
+  const mid=(
+   maya.group.position.x+aisha.group.position.x
+  )/2;
+
+  maya.group.position.x=THREE.MathUtils.lerp(
+   maya.group.position.x,mid-.38,.06
+  );
+
+  aisha.group.position.x=THREE.MathUtils.lerp(
+   aisha.group.position.x,mid+.38,.06
+  );
+
+  maya.group.position.z=THREE.MathUtils.lerp(
+   maya.group.position.z,aisha.group.position.z+.1,.06
+  );
+
+  aisha.group.position.z=THREE.MathUtils.lerp(
+   aisha.group.position.z,maya.group.position.z-.1,.06
+  );
+
+  if(action==="kiss"){
+   maya.body.rotation.x=Math.sin(time*7)*.05;
+   aisha.body.rotation.x=-Math.sin(time*7)*.05;
+  }
+ }else if(action!=="idle"){
+  action="idle";
+  maya.body.rotation.x=0;
+  aisha.body.rotation.x=0;
+ }
+
+ // Camera
+ const focus=new THREE.Vector3(
+  maya.group.position.x,1,maya.group.position.z
+ );
+
+ const cx=focus.x+Math.sin(yaw)*zoom;
+ const cz=focus.z+Math.cos(yaw)*zoom;
+
+ camera.position.lerp(
+  new THREE.Vector3(cx,4+pitch*5,cz),.08
+ );
+
+ camera.lookAt(focus);
+
+ // Character name labels
+ [maya,aisha].forEach(c=>{
+  const p=c.group.position.clone();
+  p.y+=3.05;
+  p.project(camera);
+
+  c.label.style.left=
+   ((p.x*.5+.5)*innerWidth-20)+"px";
+
+  c.label.style.top=
+   ((-p.y*.5+.5)*innerHeight-12)+"px";
  });
+
+ renderer.render(scene,camera);
 }
 
-function choose(index){
- let option=story[state.chapter].options[index];
- let effects=option[1];
+animate();
 
- state.friendship+=effects.friendship||0;
- state.trust+=effects.trust||0;
- state.romance+=effects.romance||0;
-
- state.friendship=Math.min(100,state.friendship);
- state.trust=Math.min(100,state.trust);
- state.romance=Math.min(100,state.romance);
-
- document.getElementById("dialogue").innerText=
- option[2];
-
- let choices=document.getElementById("choices");
- choices.innerHTML="";
- let next=document.createElement("button");
- next.innerText="CONTINUE →";
- next.onclick=()=>{
-  state.chapter++;
-  render();
- };
- choices.appendChild(next);
-}
-
-function finish(){
- show("ending");
-
- let title="A Beautiful Friendship";
- let text="You and Maya built a meaningful friendship based on kindness and trust.";
- let icon="🌸";
-
- if(state.romance>=65 && state.trust>=45){
-  title="Together Forever 💗";
-  text="You and Maya chose to begin a loving relationship, built on trust, respect and understanding.";
-  icon="💞";
- }else if(state.romance>=30){
-  title="A New Beginning 💕";
-  text="You and Maya decided to explore your feelings slowly and honestly.";
-  icon="💗";
- }else if(state.trust<20){
-  title="Different Paths";
-  text="You both learned something about yourselves and decided to move forward as friends.";
-  icon="🌷";
- }
-
- document.getElementById("endingTitle").innerText=title;
- document.getElementById("endingText").innerText=text;
- document.getElementById("endingIcon").innerText=icon;
-}
-
-function saveGame(){
- localStorage.setItem("twoHeartsSave",JSON.stringify(state));
- alert("Game saved!");
-}
-
-function loadGame(){
- let saved=localStorage.getItem("twoHeartsSave");
- if(!saved){
-  alert("No saved game found!");
-  return;
- }
- state=JSON.parse(saved);
- document.getElementById("heroName").innerText=state.name;
- document.getElementById("playerName").value=state.name;
- show("game");
- render();
-}
-
-function restart(){
- show("start");
-}
+// Responsive screen
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
