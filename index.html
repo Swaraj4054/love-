@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Hearts - AI Love Story</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#160e2b,#401c46,#17152e);
+ color:white;min-height:100vh;
+}
+button{
+ border:0;border-radius:13px;padding:13px 18px;
+ cursor:pointer;font-weight:bold;
+ background:#ff6da9;color:white;
+}
+button:hover{filter:brightness(1.12)}
+.screen{max-width:850px;margin:auto;padding:22px}
+.panel{
+ background:#ffffff12;border:1px solid #ffffff25;
+ border-radius:22px;padding:22px;margin:14px 0;
+ backdrop-filter:blur(12px);
+}
+h1{font-size:36px;color:#ff9ac4}
+h2{color:#ffc1dc}
+.small{color:#d6c5e6;font-size:13px}
+.center{text-align:center}
+.hidden{display:none}
+.characters{
+ display:grid;grid-template-columns:1fr 1fr;gap:12px;
+}
+.person{
+ background:#ffffff12;padding:20px;border-radius:18px;
+ text-align:center;
+}
+.avatar{font-size:65px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#ffffff12;padding:12px;border-radius:12px;text-align:center}
+.stat strong{display:block;color:#ff9ac4;font-size:23px}
+#dialogue{min-height:105px;line-height:1.7;font-size:17px}
+.choices{display:grid;gap:10px}
+.choices button{width:100%;text-align:left;background:#673a73}
+.choices button:hover{background:#a64e84}
+input{
+ width:100%;padding:13px;border-radius:10px;border:0;
+ margin:8px 0;background:#ffffffdd;
+}
+@media(max-width:520px){
+ h1{font-size:29px}.screen{padding:12px}
+ .characters{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="screen">
+
+<section id="start" class="panel center">
+ <div style="font-size:65px">💗</div>
+ <h1>Two Hearts</h1>
+ <h2>AI Love Story</h2>
+ <p>Two lives. Two hearts. One beautiful story.</p>
+ <p class="small">A fictional, non-explicit romance adventure featuring two adult characters.</p>
+ <input id="playerName" placeholder="Enter your character's name">
+ <button onclick="startGame()">START NEW STORY ♥</button>
+ <button onclick="loadGame()" style="background:#75518b">CONTINUE SAVED GAME</button>
+</section>
+
+<section id="game" class="hidden">
+ <div class="panel center">
+  <h1>💗 Two Hearts</h1>
+  <div class="small" id="chapter">Chapter 1</div>
+ </div>
+
+ <div class="characters">
+  <div class="person">
+   <div class="avatar">👩🏻</div>
+   <h3 id="heroName">Alex</h3>
+   <p class="small">Your character</p>
+  </div>
+  <div class="person">
+   <div class="avatar">👩🏽</div>
+   <h3>Maya</h3>
+   <p class="small">AI story character</p>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div class="stats">
+   <div class="stat">Friendship<strong id="friendship">0</strong></div>
+   <div class="stat">Trust<strong id="trust">0</strong></div>
+   <div class="stat">Romance<strong id="romance">0</strong></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2 id="sceneTitle">A New Beginning</h2>
+  <div id="dialogue"></div>
+  <div class="choices" id="choices"></div>
+ </div>
+
+ <div class="panel center">
+  <button onclick="saveGame()">SAVE GAME</button>
+  <button onclick="restart()" style="background:#75518b">RESTART</button>
+ </div>
+</section>
+
+<section id="ending" class="panel center hidden">
+ <div style="font-size:65px" id="endingIcon">💗</div>
+ <h1 id="endingTitle">Your Ending</h1>
+ <p id="endingText"></p>
+ <button onclick="restart()">PLAY AGAIN</button>
+</section>
+</div>
+
+<script>
+let state={
+ name:"Alex",
+ friendship:0,
+ trust:0,
+ romance:0,
+ chapter:0,
+ step:0
+};
+
+const story=[
+{
+ title:"Chapter 1: First Meeting",
+ text:"Maya is sitting alone in a beautiful city cafe. She notices you and smiles. Maya: Hey! I don't think we've met before. What's your name?",
+ options:[
+  ["Introduce yourself warmly",{friendship:10,trust:5},"Nice to meet you! I'm glad we met."],
+  ["Make a friendly joke",{friendship:15,trust:2},"I think this cafe just became more interesting!"],
+  ["Ask about her interests",{friendship:8,trust:10},"What do you enjoy doing in your free time?"]
+ ]
+},
+{
+ title:"Chapter 2: Getting to Know Each Other",
+ text:"Maya: I love music, photography and exploring new places. What about you?",
+ options:[
+  ["Talk about shared interests",{friendship:15,trust:8},"We have some things in common!"],
+  ["Listen carefully",{friendship:10,trust:15},"Tell me more. I'd love to hear."],
+  ["Suggest exploring the city",{friendship:12,romance:5},"Maybe we could explore the city sometime."]
+ ]
+},
+{
+ title:"Chapter 3: A Beautiful Friendship",
+ text:"Maya sends you a message: I really enjoyed our conversation yesterday. You're becoming a good friend.",
+ options:[
+  ["Say you value the friendship",{friendship:15,trust:15},"I value our friendship too."],
+  ["Invite her for coffee",{friendship:10,romance:12},"Would you like to get coffee together?"],
+  ["Send her a thoughtful gift",{friendship:12,trust:10,romance:8},"I saw this and thought you'd like it."]
+ ]
+},
+{
+ title:"Chapter 4: A Special Evening",
+ text:"Maya and you are watching the sunset. Maya: These moments are really special. I feel comfortable around you.",
+ options:[
+  ["Share your feelings honestly",{trust:15,romance:20},"I feel something special too."],
+  ["Give her a sincere compliment",{friendship:10,romance:15},"Your company makes every day brighter."],
+  ["Respectfully keep it friendly",{friendship:15,trust:15},"I'm happy we're getting closer."]
+ ]
+},
+{
+ title:"Chapter 5: The Big Question",
+ text:"Maya: I've been thinking about us. Would you like to explore something more than friendship, if we both feel ready?",
+ options:[
+  ["Say yes",{romance:25,trust:15},"Yes. I'd like to see where this goes."],
+  ["Ask to take things slowly",{trust:20,friendship:10},"Let's take our time and understand each other."],
+  ["Choose friendship",{friendship:20,trust:15},"You're important to me, but I prefer friendship."]
+ ]
+},
+{
+ title:"Chapter 6: A Romantic Date",
+ text:"Maya has planned a lovely evening with music, flowers and a beautiful dinner. Maya: I'm really happy we spent today together.",
+ options:[
+  ["Share a sweet romantic moment",{romance:20,trust:10},"This evening means a lot to me."],
+  ["Ask before holding hands",{romance:15,trust:20},"Would it be okay if I held your hand?"],
+  ["Talk about future dreams",{trust:20,romance:10},"What kind of future would make you happy?"]
+ ]
+},
+{
+ title:"Chapter 7: A Special Moment",
+ text:"The evening is quiet. Maya smiles and says: I feel close to you. Would you like a hug? Any romantic gesture should feel comfortable for both of us.",
+ options:[
+  ["Share a hug",{trust:15,romance:15},"Of course, if you're comfortable."],
+  ["Share a sweet kiss",{romance:20,trust:15},"Only if we both want to."],
+  ["Enjoy the evening together",{friendship:10,trust:15},"Let's just enjoy this moment."]
+ ]
+}
+];
+
+function show(id){
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("ending").classList.add("hidden");
+ document.getElementById(id).classList.remove("hidden");
+}
+
+function startGame(){
+ state={
+  name:document.getElementById("playerName").value.trim()||"Alex",
+  friendship:0,trust:0,romance:0,chapter:0,step:0
+ };
+ document.getElementById("heroName").innerText=state.name;
+ show("game");
+ render();
+}
+
+function render(){
+ if(state.chapter>=story.length){
+  finish();
+  return;
+ }
+
+ let s=story[state.chapter];
+ document.getElementById("chapter").innerText=
+ "Chapter "+(state.chapter+1)+" of "+story.length;
+ document.getElementById("sceneTitle").innerText=s.title;
+ document.getElementById("dialogue").innerText=
+ s.text.replaceAll("you",state.name);
+
+ document.getElementById("friendship").innerText=state.friendship;
+ document.getElementById("trust").innerText=state.trust;
+ document.getElementById("romance").innerText=state.romance;
+
+ let choices=document.getElementById("choices");
+ choices.innerHTML="";
+
+ s.options.forEach((option,index)=>{
+  let btn=document.createElement("button");
+  btn.innerText=(index+1)+". "+option[0];
+  btn.onclick=()=>choose(index);
+  choices.appendChild(btn);
+ });
+}
+
+function choose(index){
+ let option=story[state.chapter].options[index];
+ let effects=option[1];
+
+ state.friendship+=effects.friendship||0;
+ state.trust+=effects.trust||0;
+ state.romance+=effects.romance||0;
+
+ state.friendship=Math.min(100,state.friendship);
+ state.trust=Math.min(100,state.trust);
+ state.romance=Math.min(100,state.romance);
+
+ document.getElementById("dialogue").innerText=
+ option[2];
+
+ let choices=document.getElementById("choices");
+ choices.innerHTML="";
+ let next=document.createElement("button");
+ next.innerText="CONTINUE →";
+ next.onclick=()=>{
+  state.chapter++;
+  render();
+ };
+ choices.appendChild(next);
+}
+
+function finish(){
+ show("ending");
+
+ let title="A Beautiful Friendship";
+ let text="You and Maya built a meaningful friendship based on kindness and trust.";
+ let icon="🌸";
+
+ if(state.romance>=65 && state.trust>=45){
+  title="Together Forever 💗";
+  text="You and Maya chose to begin a loving relationship, built on trust, respect and understanding.";
+  icon="💞";
+ }else if(state.romance>=30){
+  title="A New Beginning 💕";
+  text="You and Maya decided to explore your feelings slowly and honestly.";
+  icon="💗";
+ }else if(state.trust<20){
+  title="Different Paths";
+  text="You both learned something about yourselves and decided to move forward as friends.";
+  icon="🌷";
+ }
+
+ document.getElementById("endingTitle").innerText=title;
+ document.getElementById("endingText").innerText=text;
+ document.getElementById("endingIcon").innerText=icon;
+}
+
+function saveGame(){
+ localStorage.setItem("twoHeartsSave",JSON.stringify(state));
+ alert("Game saved!");
+}
+
+function loadGame(){
+ let saved=localStorage.getItem("twoHeartsSave");
+ if(!saved){
+  alert("No saved game found!");
+  return;
+ }
+ state=JSON.parse(saved);
+ document.getElementById("heroName").innerText=state.name;
+ document.getElementById("playerName").value=state.name;
+ show("game");
+ render();
+}
+
+function restart(){
+ show("start");
+}
+</script>
+</body>
+</html>
