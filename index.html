@@ -4,540 +4,298 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Two Hearts 3D</title>
+<title>Two Hearts 3D - Maya Beach Edition</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;font-family:Arial;background:#101525;color:white}
-#scene{position:fixed;inset:0}
-#hud{position:fixed;top:15px;left:15px;right:15px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
-.panel{background:#101525cc;border:1px solid #ffffff30;border-radius:14px;padding:12px;backdrop-filter:blur(8px)}
-#status{font-size:13px;margin-top:5px;max-width:300px}
-#controls{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:95%}
-button{border:1px solid #ffffff40;border-radius:12px;padding:12px;background:#293b60;color:white;font-weight:bold;cursor:pointer}
-button:hover{background:#526b9b}
-#help{position:fixed;bottom:90px;left:15px;background:#101525bb;padding:10px;border-radius:10px;font-size:12px}
+body{margin:0;overflow:hidden;font-family:Arial,sans-serif;background:#78c9e8}
+#ui{
+ position:fixed;top:12px;left:12px;z-index:5;
+ color:white;background:#102c48bb;padding:14px;
+ border-radius:12px;max-width:280px;
+}
+#ui h2{margin:0 0 8px}
+#ui button{
+ border:0;border-radius:8px;padding:9px 12px;
+ margin:4px;cursor:pointer;background:#ff6685;color:white;
+}
+#help{font-size:12px;line-height:1.5}
 </style>
 </head>
 <body>
-
-<div id="scene"></div>
-
-<div id="hud">
- <div class="panel">
-  <b>💗 TWO HEARTS 3D</b>
-  <div id="status">Maya and Aisha are waiting in the garden.</div>
- </div>
- <div class="panel">
-  Trust: <b id="trust">50</b><br>
-  Happiness: <b id="happy">50</b>
- </div>
+<div id="ui">
+<h2>❤️ Two Hearts 3D</h2>
+<div>Maya – Beach Edition</div>
+<p id="status">Welcome to the beach!</p>
+<button onclick="action('Talk')">Talk</button>
+<button onclick="action('Dance')">Dance</button>
+<button onclick="action('Follow')">Follow</button>
+<button onclick="action('Wave')">Wave</button>
+<div id="help">WASD / Arrow keys: Move<br>
+Drag: Rotate camera<br>Scroll: Zoom</div>
 </div>
 
-<div id="help">WASD / Arrow Keys: Move<br>Drag: Rotate camera · Scroll: Zoom</div>
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-<div id="controls">
- <button onclick="follow()">♡ Follow</button>
- <button onclick="talk()">💬 Talk</button>
- <button onclick="hug()">♡ Hug</button>
- <button onclick="kiss()">♥ Sweet Kiss</button>
- <button onclick="dance()">♫ Dance</button>
- <button onclick="resetGame()">↻ Reset</button>
-</div>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x79c9ed);
+scene.fog = new THREE.Fog(0x79c9ed,35,100);
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-
-<script>
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9dc8e8);
-scene.fog=new THREE.Fog(0x9dc8e8,25,70);
-
-const camera=new THREE.PerspectiveCamera(
-55,innerWidth/innerHeight,0.1,150
+const camera = new THREE.PerspectiveCamera(
+55,innerWidth/innerHeight,0.1,200
 );
+camera.position.set(0,5,10);
 
-camera.position.set(0,6,12);
-
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
-document.getElementById("scene").appendChild(renderer.domElement);
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x60734f,2));
-
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(-7,12,8);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6c9b9a,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.5);
+sun.position.set(-5,12,8);
 sun.castShadow=true;
 scene.add(sun);
 
-function material(color){
- return new THREE.MeshStandardMaterial({color,roughness:.8});
+function mat(color,roughness=0.8){
+ return new THREE.MeshStandardMaterial({color,roughness});
+}
+const sandMat=mat(0xe8cf91);
+const skin=mat(0xe5ae88);
+const hair=mat(0x493024);
+const red=mat(0xd52d45);
+const dark=mat(0x29252b);
+const white=mat(0xffffff);
+
+function box(parent,w,h,d,material,x,y,z){
+ const m=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),material
+ );
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
+}
+function sphere(parent,x,y,z,sx,sy,sz,material){
+ const m=new THREE.Mesh(
+  new THREE.SphereGeometry(1,24,18),material
+ );
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
+}
+function cylinder(parent,rt,rb,h,material,x,y,z){
+ const m=new THREE.Mesh(
+  new THREE.CylinderGeometry(rt,rb,h,20),material
+ );
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
 }
 
-// Ground
-const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(100,100),
- material(0x75a96d)
+// Beach
+const sand=new THREE.Mesh(
+ new THREE.PlaneGeometry(200,200),sandMat
 );
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
+sand.rotation.x=-Math.PI/2;
+sand.position.y=-0.08;
+sand.receiveShadow=true;
+scene.add(sand);
 
-// Garden pathway
-const path=new THREE.Mesh(
- new THREE.PlaneGeometry(4,60),
- material(0xc9b99b)
+// Ocean
+const oceanMat=new THREE.MeshStandardMaterial({
+ color:0x168ac3,roughness:0.3,metalness:0.05
+});
+const ocean=new THREE.Mesh(
+ new THREE.PlaneGeometry(200,60),oceanMat
 );
-path.rotation.x=-Math.PI/2;
-path.position.z=-5;
-path.position.y=.01;
-scene.add(path);
+ocean.rotation.x=-Math.PI/2;
+ocean.position.set(0,0.02,-42);
+scene.add(ocean);
 
-// Trees
-function createTree(x,z){
- const tree=new THREE.Group();
-
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.16,.22,1.5,8),
-  material(0x765039)
- );
- trunk.position.y=.75;
- trunk.castShadow=true;
- tree.add(trunk);
-
- const leaves=new THREE.Mesh(
-  new THREE.IcosahedronGeometry(.9,1),
-  material(0x347b49)
- );
- leaves.position.y=2;
- leaves.castShadow=true;
- tree.add(leaves);
-
- tree.position.set(x,0,z);
- scene.add(tree);
-}
-
-for(let i=0;i<14;i++){
- let z=-20+i*3;
- createTree(-6,z);
- createTree(6,z);
-}
-
-// Flowers
-for(let i=0;i<35;i++){
- const flower=new THREE.Mesh(
-  new THREE.SphereGeometry(.09,8,8),
-  material([0xffc1d6,0xffe58f,0xffffff,0xbcc8ff][i%4])
- );
- flower.position.set(
-  (Math.random()-.5)*13,
-  .13,
-  (Math.random()-.5)*38
- );
- scene.add(flower);
-}
-
-// Bench
-const bench=new THREE.Group();
-const wood=material(0x8b593c);
-
-const seat=new THREE.Mesh(
- new THREE.BoxGeometry(2,.16,.55),wood
+// Shore line
+const shore=new THREE.Mesh(
+ new THREE.BoxGeometry(200,0.06,1.4),
+ mat(0xd6f4ed)
 );
-seat.position.y=.7;
-bench.add(seat);
+shore.position.set(0,0.03,-12);
+scene.add(shore);
 
-const back=new THREE.Mesh(
- new THREE.BoxGeometry(2,.65,.13),wood
+// Maya character
+const maya=new THREE.Group();
+scene.add(maya);
+maya.position.set(0,0,0);
+
+// Legs
+const leftLeg=box(maya,.19,.9,.22,skin,-.14,.48,0);
+const rightLeg=box(maya,.19,.9,.22,skin,.14,.48,0);
+
+// Shoes
+box(maya,.23,.12,.4,dark,-.14,.06,.06);
+box(maya,.23,.12,.4,dark,.14,.06,.06);
+
+// Red outfit: fully clothed original design
+const torso=sphere(maya,0,1.65,0,.48,.65,.28,red);
+cylinder(maya,.42,.52,.22,red,0,1.16,0);
+
+// Shoulders and arms
+sphere(maya,-.48,1.93,0,.17,.18,.18,skin);
+sphere(maya,.48,1.93,0,.17,.18,.18,skin);
+const leftArm=box(maya,.17,.72,.18,skin,-.53,1.52,0);
+const rightArm=box(maya,.17,.72,.18,skin,.53,1.52,0);
+leftArm.rotation.z=-.13;
+rightArm.rotation.z=.13;
+
+// Neck and head
+cylinder(maya,.13,.14,.25,skin,0,2.32,0);
+sphere(maya,0,2.78,0,.43,.53,.38,skin);
+
+// Hair cap
+sphere(maya,0,3.04,-.045,.46,.36,.42,hair);
+
+// Hair at back and ponytail
+sphere(maya,0,2.74,-.34,.36,.43,.19,hair);
+const pony=sphere(maya,.08,2.48,-.48,.14,.4,.14,hair);
+pony.rotation.z=-.25;
+
+// Hair side strands
+sphere(maya,-.38,2.77,-.03,.12,.38,.15,hair);
+sphere(maya,.38,2.77,-.03,.12,.38,.15,hair);
+
+// Face details
+const eyeMat=mat(0x292020);
+sphere(maya,-.15,2.84,.34,.045,.055,.025,eyeMat);
+sphere(maya,.15,2.84,.34,.045,.055,.025,eyeMat);
+
+// Smile
+const smile=new THREE.Mesh(
+ new THREE.TorusGeometry(.105,.018,8,24,Math.PI),
+ mat(0x873c35)
 );
-back.position.set(0,1,-.22);
-bench.add(back);
+smile.position.set(0,2.65,.365);
+smile.rotation.z=Math.PI;
+maya.add(smile);
 
-for(const x of [-.8,.8]){
- const leg=new THREE.Mesh(
-  new THREE.BoxGeometry(.13,.7,.13),
-  material(0x42434a)
- );
- leg.position.set(x,.35,0);
- bench.add(leg);
-}
+// Nose
+sphere(maya,0,2.75,.39,.045,.07,.045,skin);
 
-bench.position.set(-3.5,0,-2);
-scene.add(bench);
+// Aisha - simple original companion
+const aisha=new THREE.Group();
+scene.add(aisha);
+aisha.position.set(2.5,0,-1);
+sphere(aisha,0,1.65,0,.48,.65,.28,mat(0x8c6ab5));
+cylinder(aisha,.13,.14,.25,skin,0,2.32,0);
+sphere(aisha,0,2.78,0,.43,.53,.38,skin);
+sphere(aisha,0,3.04,-.05,.46,.36,.42,mat(0x241a16));
+sphere(aisha,-.15,2.84,.34,.045,.055,.025,dark);
+sphere(aisha,.15,2.84,.34,.045,.055,.025,dark);
 
-// Character creator
-function createCharacter(name,skin,hair,outfit){
-
- const group=new THREE.Group();
- const body=new THREE.Group();
- group.add(body);
-
- const skinMat=material(skin);
- const hairMat=material(hair);
- const clothMat=material(outfit);
-
- // Body
- const torso=new THREE.Mesh(
-  new THREE.CapsuleGeometry(.43,.75,5,10),
-  clothMat
- );
- torso.position.y=1.35;
- torso.castShadow=true;
- body.add(torso);
-
- // Neck
- const neck=new THREE.Mesh(
-  new THREE.CylinderGeometry(.13,.15,.22,10),
-  skinMat
- );
- neck.position.y=1.9;
- body.add(neck);
-
- // Head
- const head=new THREE.Mesh(
-  new THREE.SphereGeometry(.38,18,14),
-  skinMat
- );
- head.position.y=2.25;
- head.scale.set(.9,1.08,.9);
- head.castShadow=true;
- body.add(head);
-
- // Hair
- const hairCap=new THREE.Mesh(
-  new THREE.SphereGeometry(.405,16,12,0,Math.PI*2,0,Math.PI*.62),
-  hairMat
- );
- hairCap.position.y=2.34;
- body.add(hairCap);
-
- const hairBack=new THREE.Mesh(
-  new THREE.SphereGeometry(.39,14,12),
-  hairMat
- );
- hairBack.position.set(0,2.02,-.22);
- hairBack.scale.set(1.02,1.2,.65);
- body.add(hairBack);
-
- // Eyes
- const eyeMat=material(0x25202a);
-
- for(const x of [-.13,.13]){
-  const eye=new THREE.Mesh(
-   new THREE.SphereGeometry(.035,8,8),
-   eyeMat
+// Beach palm trees
+function palm(x,z){
+ const trunk=cylinder(scene,.18,.28,4,mat(0x98613b),x,2,z);
+ trunk.rotation.z=-.12;
+ for(let i=0;i<7;i++){
+  const angle=i*Math.PI*2/7;
+  const leaf=new THREE.Mesh(
+   new THREE.ConeGeometry(.22,2.5,8),
+   mat(0x278447)
   );
-  eye.position.set(x,2.28,.33);
-  body.add(eye);
- }
-
- // Arms
- for(const x of [-.55,.55]){
-  const arm=new THREE.Mesh(
-   new THREE.CapsuleGeometry(.12,.55,4,8),
-   clothMat
+  leaf.position.set(
+   x+Math.cos(angle)*.8,4.05,
+   z+Math.sin(angle)*.8
   );
-  arm.position.set(x,1.42,0);
-  arm.rotation.z=x<0?-.18:.18;
-  body.add(arm);
+  leaf.rotation.z=Math.cos(angle)*.8;
+  leaf.rotation.x=Math.sin(angle)*.8;
+  scene.add(leaf);
  }
-
- // Legs
- for(const x of [-.2,.2]){
-  const leg=new THREE.Mesh(
-   new THREE.CapsuleGeometry(.15,.58,4,8),
-   material(0x303c59)
-  );
-  leg.position.set(x,.48,0);
-  body.add(leg);
- }
-
- const label=document.createElement("div");
- label.textContent=name;
- label.style.cssText=
-  "position:fixed;color:white;font-weight:bold;text-shadow:0 2px 5px black;pointer-events:none";
- document.body.appendChild(label);
-
- return {group,body,label};
 }
+palm(-8,-3);
+palm(9,-5);
+palm(-12,7);
+palm(12,8);
 
-// Two adult fictional characters
-const maya=createCharacter(
- "Maya",0xf1c6a8,0x3a2420,0x9a6ad6
-);
-
-const aisha=createCharacter(
- "Aisha",0xc98e6b,0x171820,0x3d8e9b
-);
-
-maya.group.position.set(-1.25,0,1);
-aisha.group.position.set(1.25,0,-.2);
-
-scene.add(maya.group);
-scene.add(aisha.group);
-
-let trust=50;
-let happiness=50;
-let following=false;
-let dancing=false;
-let action="idle";
-let actionEnd=0;
-
-const status=document.getElementById("status");
-
-function message(text){
- status.textContent=text;
-}
-
-function updateStats(){
- document.getElementById("trust").textContent=trust;
- document.getElementById("happy").textContent=happiness;
-}
-
-function faceEachOther(){
- maya.group.rotation.y=Math.atan2(
-  aisha.group.position.x-maya.group.position.x,
-  aisha.group.position.z-maya.group.position.z
- );
-
- aisha.group.rotation.y=Math.atan2(
-  maya.group.position.x-aisha.group.position.x,
-  maya.group.position.z-aisha.group.position.z
- );
-}
-
-function follow(){
- following=!following;
- message(following?
-  "Aisha is walking beside Maya. 💗":
-  "Aisha stopped following."
- );
-}
-
-function talk(){
- trust=Math.min(100,trust+4);
- happiness=Math.min(100,happiness+3);
- updateStats();
- message('Aisha: "I love spending peaceful time with you."');
-}
-
-function hug(){
- faceEachOther();
- action="hug";
- actionEnd=performance.now()+2200;
-
- trust=Math.min(100,trust+7);
- happiness=Math.min(100,happiness+8);
-
- updateStats();
- message("Maya and Aisha share a warm hug. 💗");
-}
-
-function kiss(){
- faceEachOther();
- action="kiss";
- actionEnd=performance.now()+1800;
-
- trust=Math.min(100,trust+5);
- happiness=Math.min(100,happiness+10);
-
- updateStats();
- message("A gentle, mutual kiss. Both are comfortable and happy. ♥");
-}
-
-function dance(){
- dancing=!dancing;
- message(dancing?
-  "Maya and Aisha are dancing together. ♫":
-  "The dance has ended."
- );
-}
-
-function resetGame(){
- maya.group.position.set(-1.25,0,1);
- aisha.group.position.set(1.25,0,-.2);
-
- following=false;
- dancing=false;
- action="idle";
-
- trust=50;
- happiness=50;
-
- updateStats();
- message("Welcome back to the garden.");
-}
-
-// Keyboard controls
+// Controls
 const keys={};
-
-addEventListener("keydown",e=>{
+window.addEventListener('keydown',e=>{
  keys[e.key.toLowerCase()]=true;
 });
-
-addEventListener("keyup",e=>{
+window.addEventListener('keyup',e=>{
  keys[e.key.toLowerCase()]=false;
 });
 
-// Camera drag and zoom
-let dragging=false;
-let lastX=0,lastY=0;
-let yaw=0,pitch=.25,zoom=12;
+let dragging=false,lastX=0,lastY=0;
+let angle=0.3,zoom=10,camY=4;
 
-renderer.domElement.addEventListener("pointerdown",e=>{
- dragging=true;
- lastX=e.clientX;
- lastY=e.clientY;
- renderer.domElement.setPointerCapture(e.pointerId);
+renderer.domElement.addEventListener('pointerdown',e=>{
+ dragging=true;lastX=e.clientX;lastY=e.clientY;
 });
-
-renderer.domElement.addEventListener("pointerup",()=>{
- dragging=false;
-});
-
-renderer.domElement.addEventListener("pointermove",e=>{
+window.addEventListener('pointerup',()=>dragging=false);
+window.addEventListener('pointermove',e=>{
  if(!dragging)return;
-
- yaw-=(e.clientX-lastX)*.005;
- pitch=Math.max(-.1,Math.min(.8,
-  pitch+(e.clientY-lastY)*.003
+ angle-=(e.clientX-lastX)*.006;
+ camY=Math.max(2,Math.min(9,
+  camY+(e.clientY-lastY)*.015
  ));
-
- lastX=e.clientX;
- lastY=e.clientY;
+ lastX=e.clientX;lastY=e.clientY;
 });
+window.addEventListener('wheel',e=>{
+ zoom=Math.max(5,Math.min(20,zoom+e.deltaY*.01));
+},{passive:true});
 
-renderer.domElement.addEventListener("wheel",e=>{
- zoom=Math.max(6,Math.min(20,zoom+e.deltaY*.01));
-});
-
-// Game loop
-const clock=new THREE.Clock();
-let time=0;
+let following=false;
+function action(name){
+ const status=document.getElementById('status');
+ status.textContent='Maya: '+name+' ❤️';
+ if(name==='Follow')following=!following;
+ if(name==='Dance'){
+  maya.rotation.y+=Math.PI*.5;
+ }
+ if(name==='Wave'){
+  rightArm.rotation.z=-1;
+  setTimeout(()=>rightArm.rotation.z=.13,900);
+ }
+ if(name==='Talk'){
+  status.textContent='Maya: Hello! Welcome to the beach ❤️';
+ }
+}
 
 function animate(){
  requestAnimationFrame(animate);
+ const speed=.075;
+ if(keys.w||keys.arrowup)maya.position.z-=speed;
+ if(keys.s||keys.arrowdown)maya.position.z+=speed;
+ if(keys.a||keys.arrowleft)maya.position.x-=speed;
+ if(keys.d||keys.arrowright)maya.position.x+=speed;
 
- const dt=Math.min(clock.getDelta(),.04);
- time+=dt;
-
- let dx=0,dz=0;
-
- if(keys.w||keys.arrowup)dz-=1;
- if(keys.s||keys.arrowdown)dz+=1;
- if(keys.a||keys.arrowleft)dx-=1;
- if(keys.d||keys.arrowright)dx+=1;
-
- if(dx||dz){
-  const len=Math.hypot(dx,dz);
-  dx/=len;
-  dz/=len;
-
-  maya.group.position.x+=dx*dt*3;
-  maya.group.position.z+=dz*dt*3;
-
-  maya.group.position.x=Math.max(-5,Math.min(5,maya.group.position.x));
-  maya.group.position.z=Math.max(-24,Math.min(18,maya.group.position.z));
-
-  maya.group.rotation.y=Math.atan2(dx,dz);
- }
-
- // Follow movement
  if(following){
   const target=new THREE.Vector3(
-   maya.group.position.x+1.25,
-   0,
-   maya.group.position.z+.8
+   maya.position.x+2,1,maya.position.z+2
   );
-
-  aisha.group.position.lerp(target,Math.min(1,dt*2.5));
-  aisha.group.rotation.y=maya.group.rotation.y;
+  aisha.position.lerp(target,.025);
  }
 
- // Dance animation
- if(dancing){
-  maya.body.rotation.y=Math.sin(time*5)*.22;
-  aisha.body.rotation.y=Math.sin(time*5+1)*.22;
-
-  maya.group.position.y=Math.abs(Math.sin(time*5))*.08;
-  aisha.group.position.y=Math.abs(Math.sin(time*5+1))*.08;
- }else{
-  maya.body.rotation.y=0;
-  aisha.body.rotation.y=0;
-  maya.group.position.y=0;
-  aisha.group.position.y=0;
- }
-
- // Hug and kiss interaction
- if(performance.now()<actionEnd &&
-   (action==="hug"||action==="kiss")){
-
-  faceEachOther();
-
-  const mid=(
-   maya.group.position.x+aisha.group.position.x
-  )/2;
-
-  maya.group.position.x=THREE.MathUtils.lerp(
-   maya.group.position.x,mid-.38,.06
-  );
-
-  aisha.group.position.x=THREE.MathUtils.lerp(
-   aisha.group.position.x,mid+.38,.06
-  );
-
-  maya.group.position.z=THREE.MathUtils.lerp(
-   maya.group.position.z,aisha.group.position.z+.1,.06
-  );
-
-  aisha.group.position.z=THREE.MathUtils.lerp(
-   aisha.group.position.z,maya.group.position.z-.1,.06
-  );
-
-  if(action==="kiss"){
-   maya.body.rotation.x=Math.sin(time*7)*.05;
-   aisha.body.rotation.x=-Math.sin(time*7)*.05;
-  }
- }else if(action!=="idle"){
-  action="idle";
-  maya.body.rotation.x=0;
-  aisha.body.rotation.x=0;
- }
-
- // Camera
- const focus=new THREE.Vector3(
-  maya.group.position.x,1,maya.group.position.z
+ const target=new THREE.Vector3(
+  maya.position.x,1.6,maya.position.z
  );
-
- const cx=focus.x+Math.sin(yaw)*zoom;
- const cz=focus.z+Math.cos(yaw)*zoom;
-
+ const cx=target.x+Math.sin(angle)*zoom;
+ const cz=target.z+Math.cos(angle)*zoom;
  camera.position.lerp(
-  new THREE.Vector3(cx,4+pitch*5,cz),.08
+  new THREE.Vector3(cx,camY,cz),.08
  );
-
- camera.lookAt(focus);
-
- // Character name labels
- [maya,aisha].forEach(c=>{
-  const p=c.group.position.clone();
-  p.y+=3.05;
-  p.project(camera);
-
-  c.label.style.left=
-   ((p.x*.5+.5)*innerWidth-20)+"px";
-
-  c.label.style.top=
-   ((-p.y*.5+.5)*innerHeight-12)+"px";
- });
+ camera.lookAt(target);
 
  renderer.render(scene,camera);
 }
-
 animate();
 
-// Responsive screen
-addEventListener("resize",()=>{
+window.addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
