@@ -1,0 +1,11 @@
+import pandas as pd
+
+# Sample data
+data = {'user_id': [1, 2, 3, 4], 'sex_input': ['boy', 'girl', 'Boy', 'GIRL']}
+df = pd.DataFrame(data)
+
+# Standardize and encode values
+df['sex_clean'] = df['sex_input'].str.lower().str.strip()
+df['sex_code'] = df['sex_clean'].map({'boy': 0, 'girl': 1})
+
+print(df)
